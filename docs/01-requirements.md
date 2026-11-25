@@ -109,7 +109,7 @@ The exact JSON schema is defined in `02-architecture.md`.
 
 ### Accounts and access
 
-| ID | Requirement |
+| ID&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Requirement |
 |---|---|
 | FR-1 | Users can sign up, log in, log out, and reset their password |
 | FR-2 | Each user can see and act on only their own invoices |
@@ -117,7 +117,7 @@ The exact JSON schema is defined in `02-architecture.md`.
 
 ### Upload and processing
 
-| ID | Requirement |
+| ID&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Requirement |
 |---|---|
 | FR-4 | Users can upload a PDF or image file from the web UI, including from a phone camera |
 | FR-5 | Reject unsupported, oversized, or over-limit files with a clear message |
@@ -132,7 +132,7 @@ The exact JSON schema is defined in `02-architecture.md`.
 
 ### Review, history, and export
 
-| ID | Requirement |
+| ID&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Requirement |
 |---|---|
 | FR-14 | Show the invoice next to the extracted fields, with flagged fields highlighted |
 | FR-15 | Users can correct any field and mark the invoice as confirmed |
@@ -143,7 +143,7 @@ The exact JSON schema is defined in `02-architecture.md`.
 
 ### Operations and evaluation
 
-| ID | Requirement |
+| ID&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Requirement |
 |---|---|
 | FR-20 | Log each processing run: model/approach used, time taken, cost, errors. Logs must not contain invoice contents |
 | FR-21 | Provide an evaluation script that runs the pipeline on the test set and reports accuracy |
@@ -155,7 +155,7 @@ The exact JSON schema is defined in `02-architecture.md`.
 | Release 1 | NFR-1 to NFR-4, NFR-6 (no secrets in the repository), NFR-11 |
 | Release 2 | NFR-5, NFR-6 (all), NFR-7 to NFR-10, NFR-12 |
 
-| ID | Requirement | Target |
+| ID&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Requirement | Target |
 |---|---|---|
 | NFR-1 | Field-level accuracy on the test set | **TBD** (e.g. ≥ 90%) |
 | NFR-2 | Required-field accuracy (total, date, vendor, invoice number) | **TBD** (e.g. ≥ 95%) |
