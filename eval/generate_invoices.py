@@ -84,7 +84,7 @@ SPECS = [
     dict(kind="photo", mixed=True, basis="inclusive"),
     dict(kind="pdf", currency="USD", work=True),
     dict(kind="scan", fullwidth=True, date_style="short_era", image="png"),
-    dict(kind="pdf", recipient=None, reg=None),
+    dict(kind="pdf", recipient=None),
     dict(kind="pdf", error="line"),
     dict(kind="photo", work=True, withholding=True, expense=True, date_style="era"),
     dict(kind="scan", n_lines=40),
