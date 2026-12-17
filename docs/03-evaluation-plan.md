@@ -1,6 +1,6 @@
 # Evaluation plan — invoice-ai
 
-Last updated: 2026-12-13
+Last updated: 2026-12-17
 
 The goal: decide "good enough" with numbers, and compare every change (prompt, model, preprocessing) against a baseline.
 
@@ -47,7 +47,7 @@ Rules:
 | Hallucinations | Values returned where the label is `null` |
 | Required-field accuracy | Field accuracy for vendor_name, invoice_number, invoice_date, total_amount |
 | Line items | Precision and recall, items paired by description and amount |
-| Wrong-but-unflagged | Wrong fields that no flag points to ÷ all fields. **The key safety metric** |
+| Wrong-but-unflagged | Wrong fields that no flag points to ÷ all fields. A hallucinated value counts as a wrong field. **The key safety metric** |
 | Flag recall / precision | Against `expected_flags`; a flag on a genuinely wrong value also counts as correct |
 | Qualified-invoice check | Missing-item set equals the label |
 | Time, cost, failures | Per invoice: median and max time, average cost, crash / invalid-JSON rate |
