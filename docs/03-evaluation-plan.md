@@ -37,7 +37,7 @@ Rules:
 - Single-rate invoices still get one `tax_breakdown` entry (taxable amount = subtotal)
 - Discounts are negative line items. Non-taxable lines have `tax_rate` 0
 - `total_amount` is before withholding, even if the invoice highlights the amount payable
-- Check every label twice, on different days
+- Check every label with a blind Claude review (it sees the invoice, not the label), and spot-check a sample by hand, including scans and photos
 
 ## Metrics
 

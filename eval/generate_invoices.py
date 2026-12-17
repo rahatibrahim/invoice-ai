@@ -1,4 +1,4 @@
-"""Generate 20 synthetic Japanese invoices with labels, metadata.csv and split.json.
+"""Generate 27 synthetic Japanese invoices with labels, metadata.csv and split.json.
 
 Needs: reportlab, pillow, pypdfium2, and a Japanese TrueType font (FONT below).
 All companies, people and numbers are fictional.
@@ -18,7 +18,7 @@ from pathlib import Path
 import pypdfium2 as pdfium
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 from reportlab.lib.colors import Color, black, grey, white
-from reportlab.lib.pagesizes import A4
+from reportlab.lib.pagesizes import A4, landscape
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
@@ -91,8 +91,16 @@ SPECS = [
     dict(kind="pdf", error="tax_rate", mixed=True),
     dict(kind="pdf", error="due", discount=True),
     dict(kind="scan", error="reg", image="png"),
+    dict(kind="scan", n_lines=40, mixed=True),
+    # Other layouts, in pairs: the first of each pair is dev, the second held out.
+    dict(kind="pdf", layout="boxed", mixed=True),
+    dict(kind="scan", layout="boxed", basis="inclusive", seal=True),
+    dict(kind="photo", layout="grid", mixed=True, discount=True, date_style="era"),
+    dict(kind="pdf", layout="grid", mixed=True, seal=True),
+    dict(kind="pdf", layout="minimal", work=True, withholding=True, recipient=2),
+    dict(kind="scan", layout="minimal", work=True, expense=True, date_style="iso"),
 ]
-HELD_OUT = {3, 6, 8, 11, 13, 15, 17, 20}
+HELD_OUT = {3, 6, 8, 11, 13, 15, 17, 20, 23, 25, 27}
 
 
 def build(i, spec, rng):
@@ -109,6 +117,8 @@ def build(i, spec, rng):
             desc = f"{desc}（{k + 1:02d}）"
         price = D(price) / 100 if usd else D(price)
         qty = 1 if spec.get("work") else rng.randint(1, 12)
+        if spec.get("layout") == "grid":
+            desc = desc.replace("※", "＊")
         lines.append(dict(description=desc, quantity=qty, unit_price=price,
                           amount=price * qty, tax_rate=D("0.08" if food else "0.10")))
     if spec.get("discount"):
@@ -209,6 +219,177 @@ def draw_seal(c, x, y, name):
     c.restoreState()
 
 
+def rule(c, x1, x2, y):
+    c.line(x1, y, x2, y)
+
+
+def make_boxed(c, f, spec, text, m):
+    """Accounting-software style: issuer on the left, summary boxes above the items."""
+    style = spec.get("date_style", "ja")
+    c.setFillColor(Color(0.13, 0.3, 0.55))
+    c.rect(0, H - 14, W, 14, fill=1, stroke=0)
+    text(W - 50, H - 60, "御請求書", 24, right=True)
+    c.setFillColor(black)
+    text(50, H - 55, f["vendor_name"], 13)
+    text(50, H - 71, "東京都見本区架空町1-2-3", 9)
+    text(50, H - 84, f"登録番号 {f['vendor_registration_number']}", 9)
+    if spec.get("seal"):
+        draw_seal(c, 50 + c.stringWidth(f["vendor_name"], "jp", 13), H - 62, f["vendor_name"])
+    name = f["recipient_name"]
+    text(50, H - 130, f"{name} {'様' if ' ' in name else '御中'}", 15)
+    rule(c, 50, 300, H - 136)
+    text(W - 50, H - 100, f"請求日  {fmt_date(f['invoice_date'], style)}", right=True)
+    text(W - 50, H - 115, f"請求番号  {f['invoice_number']}", right=True)
+    text(W - 50, H - 130, f"振込期限  {fmt_date(f['due_date'], style)}", right=True)
+
+    inclusive = f["tax_basis"] == "inclusive"
+    boxes = [] if inclusive else [("小計", f["subtotal"])]
+    boxes += [("内消費税" if inclusive else "消費税", f["tax_amount"]), ("請求金額", f["total_amount"])]
+    x = 50
+    for label, value in boxes:
+        c.setFillColor(Color(0.86, 0.9, 0.96))
+        c.rect(x, H - 180, 130, 18, fill=1)
+        c.setFillColor(black)
+        c.rect(x, H - 212, 130, 32)
+        text(x + 8, H - 175, label)
+        text(x + 122, H - 202, m(value), 15, right=True)
+        x += 130
+
+    y = H - 250
+    for x, s in ((56, "摘要"), (330, "数量"), (420, "単価"), (505, "金額"), (540, "税率")):
+        text(x, y, s, 9, right=x > 56)
+    rule(c, 50, W - 50, y - 6)
+    y -= 22
+    for l in f["line_items"]:
+        text(56, y, l["description"])
+        if l["quantity"] is not None:
+            text(330, y, str(l["quantity"]), right=True)
+            text(420, y, m(l["unit_price"]), right=True)
+        text(505, y, m(l["amount"]), right=True)
+        text(540, y, rate_text(l["tax_rate"]), right=True)
+        y -= 18
+    rule(c, 50, W - 50, y + 8)
+    y -= 14
+    text(330, y, "税率区分", 9)
+    text(470, y, "対象額（税込）" if inclusive else "対象額（税抜）", 9, right=True)
+    text(540, y, "消費税", 9, right=True)
+    for b in f["tax_breakdown"]:
+        y -= 16
+        text(330, y, f"{rate_text(b['rate'])}対象")
+        text(470, y, m(b["taxable_amount"]), right=True)
+        text(540, y, m(b["tax_amount"]), right=True)
+    if any(b["rate"] == D("0.08") for b in f["tax_breakdown"]):
+        text(50, y, "※ 軽減税率対象", 9)
+
+
+def make_grid(c, f, spec, text, m):
+    """Excel-template style: landscape, fully ruled, with blank rows."""
+    style = spec.get("date_style", "ja")
+    width, height = landscape(A4)
+    c.setPageSize((width, height))
+    c.setLineWidth(0.7)
+    c.rect(40, height - 62, width - 80, 30)
+    c.setFont("jp", 18)
+    c.drawCentredString(width / 2, height - 54, "請　求　書")
+    name = f["recipient_name"]
+    text(40, height - 95, f"{name} {'様' if ' ' in name else '御中'}", 14)
+    rule(c, 40, 300, height - 100)
+    for k, (label, value) in enumerate((("No.", f["invoice_number"]),
+                                        ("請求日", fmt_date(f["invoice_date"], style)),
+                                        ("お支払期日", fmt_date(f["due_date"], style)))):
+        y = height - 122 - 18 * k
+        c.rect(40, y - 5, 80, 18)
+        c.rect(120, y - 5, 180, 18)
+        text(46, y, label)
+        text(126, y, value)
+    text(560, height - 95, f["vendor_name"], 12)
+    text(560, height - 111, "東京都見本区架空町1-2-3", 9)
+    text(560, height - 124, f"事業者登録番号：{f['vendor_registration_number']}", 9)
+    if spec.get("seal"):
+        draw_seal(c, 560 + c.stringWidth(f["vendor_name"], "jp", 12), height - 101, f["vendor_name"])
+
+    edges = (40, 70, 390, 450, 500, 600, 710, width - 40)
+    top = height - 190
+    lines = f["line_items"]
+    unit_head = "単価（税込）" if f["tax_basis"] == "inclusive" else "単価（税抜）"
+    rows = [("No", "品名", "数量", "単位", unit_head, "金額", "税率")]
+    for k, l in enumerate(lines, 1):
+        has = l["quantity"] is not None
+        rows.append((str(k), l["description"], str(l["quantity"]) if has else "", "個" if has else "",
+                     m(l["unit_price"]) if has else "", m(l["amount"]), rate_text(l["tax_rate"])))
+    rows += [("",) * 7] * (12 - len(lines))
+    for r, row in enumerate(rows):
+        y = top - 18 * r
+        for k, value in enumerate(row):
+            c.rect(edges[k], y - 5, edges[k + 1] - edges[k], 18)
+            if k in (2, 4, 5) and r:
+                text(edges[k + 1] - 5, y, value, right=True)
+            else:
+                text(edges[k] + 5, y, value)
+
+    inclusive = f["tax_basis"] == "inclusive"
+    summary = [] if inclusive else [("小計", f["subtotal"])]
+    for b in f["tax_breakdown"]:
+        r = rate_text(b["rate"])
+        summary.append((f"{r}対象", b["taxable_amount"]))
+        summary.append((f"{r}消費税", b["tax_amount"]))
+    summary += [("消費税額計", f["tax_amount"]), ("合計金額", f["total_amount"])]
+    y = top - 18 * len(rows) - 8
+    for label, value in summary:
+        c.rect(500, y - 5, 100, 16)
+        c.rect(600, y - 5, width - 640, 16)
+        text(506, y, label, 9)
+        text(width - 45, y, m(value), right=True)
+        y -= 16
+    text(40, top - 18 * len(rows) - 8, "「＊」は軽減税率（8%）の対象です。", 9)
+
+
+def make_minimal(c, f, spec, text, m):
+    """Freelancer style: centred, no table borders, wide white space."""
+    style = spec.get("date_style", "ja")
+    name = f["recipient_name"]
+    text(70, H - 80, f"{name} {'様' if ' ' in name else '御中'}", 13)
+    c.setFont("jp", 16)
+    c.drawCentredString(W / 2, H - 140, "ご　請　求　書")
+    text(70, H - 180, f"請求No. {f['invoice_number']}", 9)
+    text(70, H - 194, f"作成日 {fmt_date(f['invoice_date'], style)}", 9)
+    y = H - 235
+    for l in f["line_items"]:
+        text(70, y, l["description"], 11)
+        text(W - 70, y, m(l["amount"]), 11, right=True)
+        if l["quantity"] is not None:
+            detail = f"{m(l['unit_price'])} × {l['quantity']}　（税率 {rate_text(l['tax_rate'])}）"
+        else:
+            detail = "（非課税）"
+        text(82, y - 13, detail, 8)
+        y -= 36
+    rule(c, 70, W - 70, y + 8)
+    rows = [("小計（税抜）", f["subtotal"])]
+    for b in f["tax_breakdown"]:
+        r = rate_text(b["rate"])
+        rows += [(f"{r}対象", b["taxable_amount"]), (f"消費税 {r}", b["tax_amount"])]
+    rows.append(("消費税 計", f["tax_amount"]))
+    if f["non_taxable_amount"]:
+        rows.append(("立替金", f["non_taxable_amount"]))
+    rows.append(("合計", f["total_amount"]))
+    if f["withholding_tax"]:
+        rows.append(("源泉所得税", -f["withholding_tax"]))
+        rows.append(("お振込金額", f["total_amount"] - f["withholding_tax"]))
+    for label, value in rows:
+        y -= 16
+        text(320, y, label)
+        text(W - 70, y, m(value), right=True)
+    y -= 50
+    text(70, y, f"{fmt_date(f['due_date'], style)}までに下記へお振込みください。", 9)
+    text(70, y - 15, "見本銀行 架空支店 普通 0000000", 9)
+    text(W - 70, y - 50, f["vendor_name"], 11, right=True)
+    text(W - 70, y - 65, "東京都見本区架空町1-2-3", 8, right=True)
+    text(W - 70, y - 77, f"登録番号：{f['vendor_registration_number']}", 8, right=True)
+
+
+LAYOUTS = {"boxed": make_boxed, "grid": make_grid, "minimal": make_minimal}
+
+
 def make_pdf(f, spec):
     usd = f["currency"] == "USD"
     fw = spec.get("fullwidth", False)
@@ -225,6 +406,14 @@ def make_pdf(f, spec):
     def text(x, y, s, size=10, right=False):
         c.setFont("jp", size)
         (c.drawRightString if right else c.drawString)(x, y, s)
+
+    if spec.get("layout"):  # single page only
+        LAYOUTS[spec["layout"]](c, f, spec, text, m)
+        c.setFillColor(grey)
+        text(50, 20, "これはテスト用の架空の請求書です。", 8)
+        c.showPage()
+        c.save()
+        return buf.getvalue(), 1
 
     for p, chunk in enumerate(pages):
         if p == 0:
@@ -414,7 +603,7 @@ def main():
             traits.append(f"error_{spec['error']}")
         meta.append(dict(id=name, file=path.name,
                          file_type={"pdf": "text_pdf", "scan": "scan", "photo": "phone_photo"}[kind],
-                         pages=pages, tax_basis=fields["tax_basis"], currency=fields["currency"],
+                         pages=pages, layout=spec.get("layout", "standard"), tax_basis=fields["tax_basis"], currency=fields["currency"],
                          qualified="no" if "registration_number" in missing else ("missing_items" if missing else "yes"),
                          date_style=spec.get("date_style", "ja"), traits=";".join(traits)))
 
