@@ -48,6 +48,7 @@ def main():
     args = parser.parse_args()
     base = BASES[args.set]
     dev = json.loads((base / "split.json").read_text())["dev"]
+    dev = [n for n in dev if (base / "labels" / f"{n}.json").exists()]  # split.json lists both sets
 
     total = correct = required_total = required_correct = 0
     hallucinated = invalid = perfect = 0

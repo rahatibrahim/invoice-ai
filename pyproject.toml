@@ -1,0 +1,31 @@
+[project]
+name = "invoice-ai"
+version = "0.1.0"
+description = "Extracts structured data from Japanese invoices and flags suspicious results"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = [
+    "anthropic",
+    "pillow",
+    "pydantic>=2",
+    "pypdfium2",
+    "python-dotenv",
+    "typer",
+]
+
+[project.scripts]
+invoice-ai = "invoice_ai.cli:app"
+
+[dependency-groups]
+dev = ["pytest", "reportlab", "ruff"]
+
+[build-system]
+requires = ["uv_build>=0.11,<1"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

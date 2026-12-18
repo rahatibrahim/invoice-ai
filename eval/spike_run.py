@@ -88,6 +88,8 @@ def main():
     # An empty working directory, so the CLI picks up nothing from this project.
     with tempfile.TemporaryDirectory() as cwd:
         for name in json.loads((base / "split.json").read_text())["dev"]:
+            if not (base / "labels" / f"{name}.json").exists():
+                continue  # data/split.json also lists the other set's invoices
             path = next(p for p in invoices.glob(name + ".*") if p.suffix in MEDIA)
             result = extract(binary, path, cwd)
             if not result:

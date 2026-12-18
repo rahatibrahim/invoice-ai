@@ -2,7 +2,7 @@
 
 Extracts structured data (vendor, dates, amounts, tax, line items) from Japanese invoices using LLMs, and flags results that look wrong instead of silently accepting them.
 
-> **Status:** early development. No working code yet. Release 1 (command-line pipeline) is planned for December 2026 – April 2027. See the [roadmap](docs/04-roadmap.md).
+> **Status:** early development. Extraction returns values as printed; normalization and validation are not built yet. Release 1 (command-line pipeline) is planned for December 2026 – April 2027. See the [roadmap](docs/04-roadmap.md).
 
 ## What it will do
 
@@ -13,25 +13,26 @@ Extracts structured data (vendor, dates, amounts, tax, line items) from Japanese
 - Output JSON or CSV
 - Measure its own accuracy against a labeled test set
 
-## Planned usage
+## Setup
 
-These commands don't work yet.
-
-```bash
-invoice-ai extract path/to/invoice.pdf   # one invoice → JSON
-python -m eval.run --split dev           # accuracy report
-```
-
-## Setup (planned)
-
-Requires Python 3.12+.
+Requires Python 3.12+ and [uv](https://docs.astral.sh/uv/).
 
 ```bash
 git clone https://github.com/rahatibrahim/invoice-ai.git
 cd invoice-ai
-cp .env.example .env      # then add your API keys
 uv sync
+cp .env.example .env      # then add your API key
 ```
+
+## Usage
+
+```bash
+uv run invoice-ai extract path/to/invoice.pdf                  # JSON to the terminal
+uv run invoice-ai extract path/to/invoice.pdf --out out.json   # JSON to a file
+uv run pytest
+```
+
+The accuracy report (`python -m eval.run --split dev`) is not built yet.
 
 ## Docs
 

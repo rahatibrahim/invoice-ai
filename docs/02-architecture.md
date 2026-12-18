@@ -1,6 +1,6 @@
 # Architecture — invoice-ai
 
-Last updated: 2026-12-13
+Last updated: 2026-12-18
 
 ## 1. Principles
 
@@ -14,7 +14,7 @@ Last updated: 2026-12-13
 | Step | Does |
 |---|---|
 | 1. Input check | Check format (by content, not extension), size, page count |
-| 2. Preprocess | PDF: extract text layer, render pages to images. Images: fix orientation, resize |
+| 2. Preprocess | PDF: sent as is, since the model reads it directly. Images: fix orientation, resize if very large |
 | 3. Extract | Send to the extractor; get raw values **as printed** (`令和8年11月2日`, `¥10,920`) |
 | 4. Normalize | Raw values → typed values (§3) |
 | 5. Validate | Raise flags (§4); qualified-invoice check (§5). Never changes values |
