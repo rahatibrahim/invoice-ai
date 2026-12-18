@@ -1,6 +1,6 @@
 # Decisions
 
-One short file per decision that took real work to make, named `NNNN-title.md`. Write it yourself, when the decision is made. The first one is the extraction approach after the P2 spike.
+One short file per decision that took real work to make, named `NNNN-title.md`. Claude writes it when the decision is made; the project owner guides and approves. The first one is the extraction approach after the P2 spike.
 
 ```markdown
 # NNNN — Title (YYYY-MM-DD)
