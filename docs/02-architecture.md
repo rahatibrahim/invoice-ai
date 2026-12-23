@@ -1,6 +1,6 @@
 # Architecture — invoice-ai
 
-Last updated: 2026-12-18
+Last updated: 2026-12-22
 
 ## 1. Principles
 
@@ -106,7 +106,7 @@ Lists missing items of a 適格請求書 in `qualified_invoice.missing_items`:
   "flags": [],
   "skipped_checks": [],
   "qualified_invoice": {"missing_items": []},
-  "meta": {"extractor": "vision_llm", "model": "TBD", "prompt_version": "extract_v1", "duration_ms": 8400, "cost_jpy": 3.2}
+  "meta": {"extractor": "vision_llm", "model": "claude-haiku-5-5", "prompt_version": "extract_v1", "duration_ms": 8400, "cost_jpy": 3.2}
 }
 ```
 
@@ -114,7 +114,7 @@ A flag looks like `{"field": "total_amount", "code": "total_mismatch", "message"
 
 ## 7. Stack (proposed, confirmed after P2)
 
-Python 3.12+, Pydantic v2, Typer, pdfplumber + pypdfium2 (not PyMuPDF: AGPL), Pillow, pytest, uv, Ruff. AI provider and OCR engine: decided in P2.
+Python 3.12+, Pydantic v2, Typer, pdfplumber + pypdfium2 (not PyMuPDF: AGPL), Pillow, pytest, uv, Ruff. AI model: Claude Haiku 5.5 (Anthropic), reading the file directly; no OCR engine (`decisions/0001-extraction-approach.md`).
 
 ## 8. Layout
 

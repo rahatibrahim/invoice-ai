@@ -12,7 +12,7 @@ from invoice_ai.preprocess import PreparedDocument
 from invoice_ai.schema import LineItem, RawFields, TaxRow
 
 MODEL = "claude-haiku-5-5"
-PROMPT_VERSION = "extract_v1"
+PROMPT_VERSION = "extract_v2"
 MAX_TOKENS = 16000
 # USD per million tokens, for prompts up to 100K tokens.
 INPUT_PRICE, OUTPUT_PRICE = 0.10, 0.50

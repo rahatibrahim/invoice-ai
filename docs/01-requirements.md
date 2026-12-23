@@ -1,6 +1,6 @@
 # Requirements — invoice-ai
 
-Last updated: 2026-12-13
+Last updated: 2026-12-22
 
 ## Purpose
 
@@ -59,8 +59,11 @@ Release 1 is a command-line pipeline for Japanese invoices (請求書), includin
 2. Accuracy, time, and cost targets are met on the held-out set, or the gap is measured and explained. Starting targets, to be fixed in P6: ≥ 90% field accuracy, ≥ 95% required-field accuracy, < 15 s and < ¥5 per invoice
 3. Someone else can set up the project and run the evaluation from the README
 
+## Decisions
+
+- Extraction: vision LLM only, no OCR, using Claude Haiku 5.5 (Anthropic). OCR + LLM was not tested (`decisions/0001-extraction-approach.md`)
+
 ## Open questions
 
-- Vision LLM only, or OCR + LLM? (decided in P2)
-- Which provider? Include whether it keeps or trains on submitted data: that matters if a web app ever sends users' invoices to it
+- Does Anthropic keep or train on submitted data? That matters if a web app ever sends users' invoices to it
 - Multi-page invoices: one request, or page by page and merged?

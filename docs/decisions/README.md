@@ -5,8 +5,11 @@ One short file per decision that took real work to make, named `NNNN-title.md`. 
 ```markdown
 # NNNN — Title (YYYY-MM-DD)
 
-**Question:** what needed deciding, and why it was hard.
-**Options:** what was tried, with numbers (accuracy, cost, time).
 **Decision:** what was chosen.
-**Consequences:** what this makes easier or harder.
+**Why:** the main reasons, in a sentence or two.
+**Not tested:** options that were not tried, so nobody assumes they lost.
+**Downside:** what this makes harder.
+**Current numbers:** a link to the latest file in `docs/results/`, if there is one.
 ```
+
+Keep test numbers in `docs/results/`, not here: they go out of date, but the decision does not change with each run.
